@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FarmAssist — AWS 6 Week Practical Tracker</title>
+<style>
+:root {
+ --bg:#f5f7fb; --card:#fff; --text:#172033; --muted:#667085;
+ --border:#e4e7ec; --accent:#176b3a; --accent2:#2e8b57;
+ --soft:#eaf6ef; --warn:#fff4e5; --shadow:0 8px 24px rgba(16,24,40,.07);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
+.container{max-width:1400px;margin:auto;padding:24px}
+header{background:linear-gradient(135deg,#103d26,#1d6d3e);color:#fff;border-radius:20px;padding:28px;box-shadow:var(--shadow);margin-bottom:20px}
+h1{margin:0 0 8px;font-size:30px} h2{margin:0 0 14px} h3{margin:0 0 8px}
+.subtitle{opacity:.9}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:20px}
+.stat{background:rgba(255,255,255,.12);padding:15px;border-radius:14px}
+.stat b{display:block;font-size:25px;margin-top:3px}
+.tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+.tab{border:1px solid var(--border);background:#fff;padding:10px 16px;border-radius:10px;cursor:pointer;font-weight:700}
+.tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.panel{display:none} .panel.active{display:block}
+.toolbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
+input[type=search]{width:min(520px,100%);padding:11px 13px;border:1px solid var(--border);border-radius:10px;font-size:14px}
+button{border:1px solid var(--border);background:#fff;padding:10px 13px;border-radius:9px;cursor:pointer;font-weight:650}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.week{margin:18px 0 10px;color:var(--accent);font-size:19px;font-weight:800}
+.day{background:var(--card);border:1px solid var(--border);border-radius:15px;margin:10px 0;box-shadow:0 3px 10px rgba(16,24,40,.03);overflow:hidden}
+.day-head{display:grid;grid-template-columns:55px 1fr auto;gap:12px;align-items:center;padding:15px 17px;cursor:pointer}
+.day-num{font-weight:800;color:var(--accent);font-size:18px}
+.day-title{font-weight:800} .skill-pill{display:inline-block;background:var(--soft);color:var(--accent);padding:4px 8px;border-radius:99px;font-size:12px;margin-top:5px}
+.check{width:20px;height:20px;accent-color:var(--accent)}
+.day-body{display:none;border-top:1px solid var(--border);padding:17px;background:#fcfdfd}
+.day.open .day-body{display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.box{border:1px solid var(--border);border-radius:12px;padding:14px;background:#fff}
+.box h4{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+pre{white-space:pre-wrap;background:#f8fafc;padding:10px;border-radius:8px;overflow:auto}
+textarea{width:100%;min-height:90px;border:1px solid var(--border);border-radius:9px;padding:10px;resize:vertical;font:inherit}
+.progress-wrap{background:#e9edf2;height:10px;border-radius:99px;overflow:hidden}
+.progress{height:100%;background:var(--accent2);width:0%;transition:.2s}
+.card{background:#fff;border:1px solid var(--border);border-radius:15px;padding:18px;margin-bottom:16px;box-shadow:var(--shadow)}
+.phase{font-weight:800;color:var(--accent);margin:22px 0 8px}
+.small{font-size:13px;color:var(--muted)}
+.arch{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:#f8fafc;border:1px solid var(--border);padding:18px;border-radius:12px;white-space:pre;overflow:auto;line-height:1.5}
+.pill{display:inline-block;padding:5px 9px;border-radius:99px;background:var(--soft);color:var(--accent);font-size:12px;font-weight:700;margin:3px}
+@media(max-width:800px){.stats{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}.day-head{grid-template-columns:42px 1fr auto}}
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+<h1>🌱 FarmAssist — AWS 6 Week Practical Tracker</h1>
+<div class="subtitle">Project-first AWS learning: build, deploy, integrate, automate. Theory is introduced only when the implementation requires it.</div>
+<div class="stats">
+<div class="stat">Days completed<b id="completed">0 / 42</b></div>
+<div class="stat">Overall progress<b id="overall">0%</b></div>
+<div class="stat">AWS services<b>20+</b></div>
+<div class="stat">Current phase<b id="phase">Week 1</b></div>
+</div>
+</header>
+
+<div class="tabs">
+<button class="tab active" onclick="showTab('days',this)">📅 Day-by-Day Plan</button>
+<button class="tab" onclick="showTab('project',this)">🌾 Project Scope</button>
+</div>
+
+<section id="days" class="panel active">
+<div class="toolbar">
+<input id="search" type="search" placeholder="Search day, AWS service or topic..." oninput="renderDays()">
+<div>
+<button onclick="expandAll()">Expand all</button>
+<button onclick="collapseAll()">Collapse all</button>
+<button class="primary" onclick="resetProgress()">Reset progress</button>
+</div>
+</div>
+<div id="daysList"></div>
+</section>
+
+<section id="project" class="panel">
+<div class="card">
+<h2>🌾 FarmAssist — AWS Practical Project</h2>
+<p><b>Goal:</b> Turn the existing AI Farming Assistant into a production-style cloud application and use the project to learn AWS hands-on.</p>
+
+<h3>Learning approach</h3>
+<ul>
+<li>Start with the existing Spring Boot application.</li>
+<li>Add AWS services only when the application needs them.</li>
+<li>Every service gets a real hands-on implementation.</li>
+<li>Prefer CLI + Console + application integration over theory-only study.</li>
+<li>For the free account: <b>CREATE → USE → VERIFY → DELETE</b>.</li>
+</ul>
+
+<h3>Core project capabilities</h3>
+<div>
+<span class="pill">Spring Boot API</span><span class="pill">PostgreSQL</span><span class="pill">Redis</span>
+<span class="pill">File/Image Upload</span><span class="pill">Async Processing</span><span class="pill">Notifications</span>
+<span class="pill">Lambda</span><span class="pill">Event-driven Flow</span><span class="pill">Docker</span>
+<span class="pill">ECS Fargate</span><span class="pill">CI/CD</span><span class="pill">Monitoring</span>
+</div>
+</div>
+
+<div class="card">
+<h2>☁️ Target AWS Architecture</h2>
+<div class="arch">                         Internet
+                            │
+                            ▼
+                    Application Load Balancer
+                            │
+                            ▼
+                    ECS Fargate / Spring Boot
+                       │      │       │
+                       │      │       └──────► S3
+                       │      │
+                       │      └──────────────► ElastiCache Redis
+                       │
+                       └─────────────────────► RDS PostgreSQL
+
+      Event-driven path:
+
+      S3 Upload ──► Lambda ──► SQS ──► Worker/Lambda
+                           │
+                           ├────────► DynamoDB
+                           └────────► SNS
+
+      API path:
+
+      API Gateway ──► Lambda ──► DynamoDB
+
+      Operations:
+
+      ECS / Lambda / ALB ──► CloudWatch
+
+      Security / Config:
+
+      IAM + Secrets Manager + SSM Parameter Store
+
+      Infrastructure:
+
+      CloudFormation
+
+      CI/CD:
+
+      GitHub ──► GitHub Actions ──► ECR ──► ECS</div>
+</div>
+
+<div class="card">
+<h2>🧩 AWS Services Covered</h2>
+<p class="small">These are learned through the project, not as isolated theory chapters.</p>
+<p>
+<span class="pill">IAM</span><span class="pill">VPC</span><span class="pill">S3</span><span class="pill">RDS</span>
+<span class="pill">Secrets Manager</span><span class="pill">CloudWatch</span><span class="pill">Docker</span>
+<span class="pill">ECR</span><span class="pill">ECS</span><span class="pill">Fargate</span><span class="pill">ALB</span>
+<span class="pill">ElastiCache / Redis</span><span class="pill">SQS</span><span class="pill">SNS</span>
+<span class="pill">Lambda</span><span class="pill">API Gateway</span><span class="pill">DynamoDB</span>
+<span class="pill">EventBridge</span><span class="pill">SSM</span><span class="pill">CloudFormation</span>
+<span class="pill">GitHub Actions</span>
+</p>
+</div>
+
+<div class="card">
+<h2>💰 Free Account Safety</h2>
+<ul>
+<li>Use small/short-lived resources whenever possible.</li>
+<li>Stop/delete resources after each lab where practical.</li>
+<li>Check billing and Free Tier usage regularly.</li>
+<li>Do not leave RDS, NAT Gateway or other potentially chargeable resources running unnecessarily.</li>
+<li>Before each lab, we will identify what can cost money and what must be cleaned up.</li>
+</ul>
+</div>
+</section>
+</div>
+
+<script>
+const DAYS = [{"day": 1, "title": "AWS Account + IAM + CLI", "skills": "IAM • AWS CLI", "tasks": "Set up AWS CLI, verify identity, understand credentials/roles, and create the secure starting point for the project."}, {"day": 2, "title": "S3 Hands-on", "skills": "S3", "tasks": "Create the FarmAssist bucket, enable versioning, upload/download crop images, and use the AWS CLI."}, {"day": 3, "title": "VPC Fundamentals", "skills": "VPC • Networking", "tasks": "Build a VPC with public/private subnets, route tables, Internet Gateway and security groups. Trace traffic."}, {"day": 4, "title": "RDS PostgreSQL", "skills": "RDS • PostgreSQL", "tasks": "Create PostgreSQL, connect Spring Boot, create the FarmAssist schema and verify connectivity."}, {"day": 5, "title": "Secrets Management", "skills": "Secrets Manager • IAM", "tasks": "Move database credentials out of application configuration and retrieve them securely."}, {"day": 6, "title": "CloudWatch Basics", "skills": "CloudWatch", "tasks": "Centralize application logs, inspect failures, create a basic alarm and learn production-style debugging."}, {"day": 7, "title": "Week 1 Integration", "skills": "S3 • RDS • CloudWatch", "tasks": "Run the FarmAssist backend with AWS storage/database/logging and document the first architecture."}, {"day": 8, "title": "Dockerize Spring Boot", "skills": "Docker • Spring Boot", "tasks": "Create a Dockerfile, build the image, run it locally and configure environment variables."}, {"day": 9, "title": "Docker Networking", "skills": "Docker", "tasks": "Run the application with container networking, ports and externalized configuration."}, {"day": 10, "title": "Container Registry", "skills": "ECR • Docker", "tasks": "Create an ECR repository, tag the image, push it and verify the image in AWS."}, {"day": 11, "title": "ECS Fundamentals", "skills": "ECS", "tasks": "Create an ECS cluster and understand task definitions, tasks, services and desired count through the project."}, {"day": 12, "title": "ECS Fargate Deployment", "skills": "ECS • Fargate", "tasks": "Deploy the Spring Boot container to Fargate and configure environment/secrets."}, {"day": 13, "title": "Application Load Balancer", "skills": "ALB • ECS", "tasks": "Create a target group and ALB, route traffic to ECS and configure health checks."}, {"day": 14, "title": "Week 2 Integration", "skills": "ECR • ECS • ALB • RDS", "tasks": "Build the flow: Internet → ALB → ECS Fargate → RDS. Troubleshoot common deployment failures."}, {"day": 15, "title": "Redis Fundamentals", "skills": "Redis • Spring Boot", "tasks": "Run Redis locally, implement the cache-aside pattern and add Spring Boot Redis integration."}, {"day": 16, "title": "Managed Redis", "skills": "ElastiCache • Redis • VPC", "tasks": "Connect the application to managed Redis, configure networking/security and verify connectivity."}, {"day": 17, "title": "Spring Boot Caching", "skills": "ElastiCache • Spring Cache", "tasks": "Cache farm details, test cache hits/misses and observe the difference between Redis and RDS paths."}, {"day": 18, "title": "Cache Invalidation", "skills": "Redis • RDS", "tasks": "Implement invalidation/update behavior and reason about stale data and TTLs."}, {"day": 19, "title": "SQS Fundamentals", "skills": "SQS", "tasks": "Create a queue, send/receive messages, understand visibility timeout, retries and dead-letter queues."}, {"day": 20, "title": "Spring Boot → SQS → Worker", "skills": "SQS • Spring Boot", "tasks": "Send background farm tasks to SQS and build a worker that processes and acknowledges messages."}, {"day": 21, "title": "SNS + SQS Fan-out", "skills": "SNS • SQS", "tasks": "Create a topic and subscriptions, publish a notification and understand fan-out architecture."}, {"day": 22, "title": "Lambda Fundamentals", "skills": "Lambda • IAM", "tasks": "Create and invoke a Lambda, inspect its execution role, timeout, runtime and environment."}, {"day": 23, "title": "S3 → Lambda", "skills": "S3 • Lambda • CloudWatch", "tasks": "Trigger Lambda when a crop image is uploaded, process metadata and inspect execution logs."}, {"day": 24, "title": "API Gateway → Lambda", "skills": "API Gateway • Lambda", "tasks": "Expose a Lambda through an API endpoint and test request/response integration."}, {"day": 25, "title": "DynamoDB", "skills": "DynamoDB", "tasks": "Create a table, define partition keys, perform CRUD/query operations and inspect items."}, {"day": 26, "title": "Lambda → DynamoDB", "skills": "Lambda • DynamoDB • IAM", "tasks": "Process an event in Lambda and persist the result with a least-privilege role."}, {"day": 27, "title": "EventBridge", "skills": "EventBridge • Lambda", "tasks": "Create a scheduled/custom event and route it to a target. Inspect event delivery."}, {"day": 28, "title": "Event-driven Integration", "skills": "S3 • Lambda • SQS • DynamoDB", "tasks": "Build the crop-upload event workflow and explain why each AWS service belongs in the flow."}, {"day": 29, "title": "IAM Deep Dive", "skills": "IAM • Security", "tasks": "Review roles, policies and least privilege; identify and remove permissions the application does not need."}, {"day": 30, "title": "Parameters + Secrets", "skills": "SSM • Secrets Manager • ECS", "tasks": "Use Parameter Store for configuration and Secrets Manager for sensitive values in the ECS deployment."}, {"day": 31, "title": "ECS Health + Task Config", "skills": "ECS • CloudWatch", "tasks": "Configure health checks, CPU/memory, logs and task settings; deliberately diagnose one failure."}, {"day": 32, "title": "ECS Autoscaling", "skills": "ECS • Auto Scaling", "tasks": "Configure service scaling and understand desired/min/max task counts and scaling signals."}, {"day": 33, "title": "CloudWatch Dashboard", "skills": "CloudWatch • ECS • ALB", "tasks": "Create a practical dashboard for application, ECS and ALB signals and configure useful alarms."}, {"day": 34, "title": "CloudFormation Basics", "skills": "CloudFormation • IaC", "tasks": "Create a simple stack using parameters, resources and outputs; safely update and delete it."}, {"day": 35, "title": "FarmAssist Infrastructure as Code", "skills": "CloudFormation • AWS", "tasks": "Model core FarmAssist infrastructure progressively and parameterize environment-specific configuration."}, {"day": 36, "title": "GitHub Actions Basics", "skills": "GitHub Actions • Maven", "tasks": "Create a CI workflow that builds and tests the Spring Boot application."}, {"day": 37, "title": "CI Build + Test", "skills": "GitHub Actions • Maven • JUnit", "tasks": "Run automated tests, package the application and fail the pipeline when tests fail."}, {"day": 38, "title": "CI Docker Build", "skills": "GitHub Actions • Docker", "tasks": "Build the container in CI and tag images using a commit SHA/version."}, {"day": 39, "title": "Push Image to ECR", "skills": "GitHub Actions • ECR", "tasks": "Authenticate securely from CI and push the versioned image to ECR."}, {"day": 40, "title": "Deploy to ECS", "skills": "GitHub Actions • ECS", "tasks": "Update the ECS task definition/service from CI and verify the new deployment."}, {"day": 41, "title": "End-to-End CI/CD", "skills": "GitHub Actions • ECR • ECS", "tasks": "Complete Git push → test → Docker → ECR → ECS deployment → health verification."}, {"day": 42, "title": "Final Project + Interview Prep", "skills": "AWS Architecture • System Design", "tasks": "Finalize architecture, README, screenshots, troubleshooting notes, cost cleanup and AWS interview scenarios."}];
+const state = JSON.parse(localStorage.getItem('farmAssistAwsTracker') || '{"days":{},"notes":{}}');
+
+function save() { localStorage.setItem('farmAssistAwsTracker', JSON.stringify(state)); updateStats(); }
+function showTab(id,btn) {
+ document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+ document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+ document.getElementById(id).classList.add('active'); btn.classList.add('active');
+}
+function weekOf(day) { return Math.ceil(day/7); }
+function phaseName(day) {
+ if(day<=7) return 'Week 1 — AWS Foundation';
+ if(day<=14) return 'Week 2 — Containers & ECS';
+ if(day<=21) return 'Week 3 — Redis & Messaging';
+ if(day<=28) return 'Week 4 — Serverless & Events';
+ if(day<=35) return 'Week 5 — Production & IaC';
+ return 'Week 6 — CI/CD & Final Project';
+}
+function renderDays() {
+ const q=document.getElementById('search').value.toLowerCase();
+ const root=document.getElementById('daysList'); root.innerHTML='';
+ let currentWeek=0;
+ DAYS.filter(d=>!q || JSON.stringify(d).toLowerCase().includes(q)).forEach(d=>{
+   const w=weekOf(d.day);
+   if(w!==currentWeek){
+     currentWeek=w;
+     const phase=document.createElement('div'); phase.className='week';
+     phase.textContent=phaseName(d.day); root.appendChild(phase);
+   }
+   const el=document.createElement('div'); el.className='day';
+   const done=!!state.days[d.day];
+   el.innerHTML=`
+    <div class="day-head" onclick="toggleDay(this.parentElement)">
+      <input class="check" type="checkbox" ${done?'checked':''} onclick="event.stopPropagation();toggleDone(${d.day},this.checked)">
+      <div><div class="day-title">Day ${d.day} — ${d.title}</div><span class="skill-pill">${d.skills}</span></div>
+      <div>⌄</div>
+    </div>
+    <div class="day-body">
+      <div class="grid">
+        <div class="box"><h4>Hands-on / Learning</h4><div>${d.tasks}</div></div>
+        <div class="box"><h4>Today's implementation target</h4>
+          <div><b>Service:</b> ${d.skills}</div>
+          <div style="margin-top:8px"><b>Done when:</b> the feature works, you can explain what happened, and the AWS resource/config is verified.</div>
+        </div>
+      </div>
+      <div class="box" style="margin-top:15px">
+        <h4>Notes / blockers</h4>
+        <textarea placeholder="What did you implement? What failed? What did you learn?">${state.notes[d.day]||''}</textarea>
+      </div>
+    </div>`;
+   const ta=el.querySelector('textarea');
+   ta.addEventListener('input',()=>{state.notes[d.day]=ta.value;save();});
+   root.appendChild(el);
+ });
+ updateStats();
+}
+function toggleDay(el){el.classList.toggle('open')}
+function toggleDone(day,done){state.days[day]=done;save();renderDays()}
+function expandAll(){document.querySelectorAll('.day').forEach(x=>x.classList.add('open'))}
+function collapseAll(){document.querySelectorAll('.day').forEach(x=>x.classList.remove('open'))}
+function resetProgress(){
+ if(confirm('Reset all day completion and notes?')){localStorage.removeItem('farmAssistAwsTracker');location.reload();}
+}
+function updateStats(){
+ const completed=Object.values(state.days).filter(Boolean).length;
+ document.getElementById('completed').textContent=`${completed} / 42`;
+ document.getElementById('overall').textContent=Math.round(completed/42*100)+'%';
+ document.getElementById('phase').textContent=phaseName(Math.min(42,completed+1));
+}
+renderDays(); updateStats();
+</script>
+</body>
+</html>
