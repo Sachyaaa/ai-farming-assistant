@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Farming Assistant — 6 Week Progress Tracker</title>
+<style>
+:root {
+  --bg:#f5f7fb; --card:#fff; --text:#172033; --muted:#667085;
+  --border:#e4e7ec; --accent:#176b3a; --accent2:#2e8b57;
+  --soft:#eaf6ef; --warn:#fff4e5; --danger:#fff0f0; --shadow:0 8px 24px rgba(16,24,40,.07);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
+.container{max-width:1400px;margin:auto;padding:24px}
+header{background:linear-gradient(135deg,#103d26,#1d6d3e);color:#fff;border-radius:20px;padding:28px;box-shadow:var(--shadow);margin-bottom:20px}
+h1{margin:0 0 8px;font-size:30px} h2{margin:0 0 14px} h3{margin:0 0 8px}
+.subtitle{opacity:.88}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:20px}
+.stat{background:rgba(255,255,255,.12);padding:15px;border-radius:14px}
+.stat b{display:block;font-size:25px;margin-top:3px}
+.tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+.tab{border:1px solid var(--border);background:#fff;padding:10px 16px;border-radius:10px;cursor:pointer;font-weight:700}
+.tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.panel{display:none} .panel.active{display:block}
+.toolbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
+input[type=search]{width:min(520px,100%);padding:11px 13px;border:1px solid var(--border);border-radius:10px;font-size:14px}
+button{border:1px solid var(--border);background:#fff;padding:10px 13px;border-radius:9px;cursor:pointer;font-weight:650}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.danger{color:#a33;background:#fff}
+.week{margin:18px 0 10px;color:var(--accent);font-size:19px}
+.day{background:var(--card);border:1px solid var(--border);border-radius:15px;margin:10px 0;box-shadow:0 3px 10px rgba(16,24,40,.03);overflow:hidden}
+.day-head{display:grid;grid-template-columns:55px 1fr auto;gap:12px;align-items:center;padding:15px 17px;cursor:pointer}
+.day-num{font-weight:800;color:var(--accent);font-size:18px}
+.day-title{font-weight:800} .skill-pill{display:inline-block;background:var(--soft);color:var(--accent);padding:4px 8px;border-radius:99px;font-size:12px;margin-top:5px}
+.check{width:20px;height:20px;accent-color:var(--accent)}
+.day-body{display:none;border-top:1px solid var(--border);padding:17px;background:#fcfdfd}
+.day.open .day-body{display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.box{border:1px solid var(--border);border-radius:12px;padding:14px;background:#fff}
+.box h4{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+pre{white-space:pre-wrap;background:#f8fafc;padding:10px;border-radius:8px;overflow:auto}
+textarea{width:100%;min-height:90px;border:1px solid var(--border);border-radius:9px;padding:10px;resize:vertical;font:inherit}
+.progress-wrap{background:#e9edf2;height:10px;border-radius:99px;overflow:hidden}
+.progress{height:100%;background:var(--accent2);width:0%;transition:.2s}
+.skill-row{display:grid;grid-template-columns:240px 1fr 55px;gap:14px;align-items:center;padding:13px 0;border-bottom:1px solid var(--border)}
+.skill-name{font-weight:750} .skill-detail{font-size:12px;color:var(--muted);margin-top:3px}
+.skill-controls{display:flex;gap:8px;align-items:center}
+.skill-controls button{padding:5px 9px}
+.skill-pct{text-align:right;font-weight:800}
+.card{background:#fff;border:1px solid var(--border);border-radius:15px;padding:18px;margin-bottom:16px;box-shadow:var(--shadow)}
+.phase{font-weight:800;color:var(--accent);margin:22px 0 8px}
+.small{font-size:13px;color:var(--muted)}
+@media(max-width:800px){.stats{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}.skill-row{grid-template-columns:1fr}.day-head{grid-template-columns:42px 1fr auto}}
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+  <h1>🌱 AI Farming Assistant — 6 Week Tracker</h1>
+  <div class="subtitle">4 weeks build + 2 weeks CCDV-F revision, mocks and certification readiness.</div>
+  <div class="stats">
+    <div class="stat">Days completed<b id="completed">0 / 42</b></div>
+    <div class="stat">Overall progress<b id="overall">0%</b></div>
+    <div class="stat">Skills completed<b id="skillsDone">0 / 25</b></div>
+    <div class="stat">Current phase<b id="phase">Week 1</b></div>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('days',this)">📅 Day-by-Day Plan</button>
+  <button class="tab" onclick="showTab('skills',this)">🧠 Skill Tracker</button>
+  <button class="tab" onclick="showTab('project',this)">🌾 Project Scope</button>
+</div>
+
+<section id="days" class="panel active">
+  <div class="toolbar">
+    <input id="search" type="search" placeholder="Search day, topic, skill or keyword..." oninput="renderDays()">
+    <div>
+      <button onclick="expandAll()">Expand all</button>
+      <button onclick="collapseAll()">Collapse all</button>
+      <button class="primary" onclick="resetProgress()">Reset progress</button>
+    </div>
+  </div>
+  <div id="daysList"></div>
+</section>
+
+<section id="skills" class="panel">
+  <div class="card">
+    <h2>Separate Skill Progress Tracker</h2>
+    <p class="small">Use the + / − buttons to track your confidence. 0% = not started, 25% = basic exposure, 50% = can implement with help, 75% = comfortable, 100% = can explain and implement independently.</p>
+    <div class="progress-wrap"><div class="progress" id="skillOverallBar"></div></div>
+    <p><b id="skillOverallText">0%</b> average skill progress</p>
+  </div>
+  <div class="card" id="skillList"></div>
+</section>
+
+<section id="project" class="panel">
+  <div class="card">
+    <h2>🌾 SupportAI / AI Farming Assistant</h2>
+    <p><b>Goal:</b> Build a personalized farming decision-support assistant using Claude, RAG, tools, agents and MCP.</p>
+    <h3>Core MVP</h3>
+    <ul>
+      <li>Farmer account and farm profile</li>
+      <li>AI chat with Claude</li>
+      <li>Conversation history and streaming</li>
+      <li>Farming knowledge base + RAG</li>
+      <li>PostgreSQL + pgvector</li>
+      <li>Weather tool</li>
+      <li>Farm data tools</li>
+      <li>Basic agent for personalized crop planning</li>
+      <li>Source citations</li>
+      <li>Security and evaluation basics</li>
+    </ul>
+    <h3>Advanced / certification layer</h3>
+    <ul>
+      <li>MCP server exposing farming tools</li>
+      <li>Prompt-injection testing and safeguards</li>
+      <li>Evaluation dataset and metrics</li>
+      <li>Token/cost/latency observability</li>
+      <li>Docker + AWS deployment</li>
+    </ul>
+    <h3>Future roadmap</h3>
+    <ul>
+      <li>Crop/leaf image analysis</li>
+      <li>Voice assistant</li>
+      <li>Marathi/Hindi/Kannada support</li>
+      <li>Market-price integration</li>
+      <li>Crop calendar and notifications</li>
+      <li>Farm journal and analytics</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Recommended Stack</h2>
+    <p><b>Frontend:</b> React + TypeScript (Next.js optional)</p>
+    <p><b>Backend:</b> Java + Spring Boot</p>
+    <p><b>AI service:</b> Python + FastAPI</p>
+    <p><b>AI:</b> Claude API</p>
+    <p><b>Database:</b> PostgreSQL + pgvector</p>
+    <p><b>Cache:</b> Redis</p>
+    <p><b>Infrastructure:</b> Docker + AWS ECS/ECR + GitHub Actions</p>
+  </div>
+</section>
+</div>
+
+<script>
+const DAYS = [{"day": 1, "title": "LLM & Claude Fundamentals", "tasks": "Understand LLMs, tokens, context windows, temperature, system/user prompts, hallucinations; make first Claude API call.", "skills": "LLM basics, Claude API", "search": "LLM tokens context window; Claude Messages API; Claude API quickstart"}, {"day": 2, "title": "Claude API Integration", "tasks": "Set up API authentication; implement Spring Boot chat endpoint; handle request/response and API errors.", "skills": "Claude API, Spring Boot, REST", "search": "Anthropic Messages API; Spring Boot external REST API; API error handling Java"}, {"day": 3, "title": "Prompt Engineering", "tasks": "Practice clear instructions, roles, few-shot examples, delimiters/XML, context and output constraints.", "skills": "Prompt engineering", "search": "Anthropic prompt engineering; Claude XML tags; few-shot prompting LLM"}, {"day": 4, "title": "Structured Output", "tasks": "Create ticket/crop-query classification with validated JSON output; parse and handle invalid responses.", "skills": "Structured outputs, JSON validation", "search": "Claude structured output JSON; JSON schema LLM; Spring Boot Jackson validation"}, {"day": 5, "title": "Streaming", "tasks": "Implement streaming AI responses from backend to frontend; understand SSE and partial responses.", "skills": "Streaming, SSE, React", "search": "Claude streaming API; Spring Boot Server-Sent Events; React streaming fetch"}, {"day": 6, "title": "Conversation & Context", "tasks": "Persist conversations; manage message history; understand context limits and summarization.", "skills": "Context management, PostgreSQL", "search": "LLM conversation memory; context window management; PostgreSQL chat history schema"}, {"day": 7, "title": "Week 1 Integration", "tasks": "Finish basic farming chatbot with login, chat history and streaming; review all Week 1 concepts.", "skills": "Integration, debugging", "search": "React Spring Boot Claude chatbot; full stack AI chatbot architecture"}, {"day": 8, "title": "Embeddings", "tasks": "Understand embeddings, semantic similarity and why vector representations are useful for farming knowledge.", "skills": "Embeddings, semantic search", "search": "Claude embeddings alternatives; text embeddings semantic search; embedding vectors explained"}, {"day": 9, "title": "Vector Database", "tasks": "Set up PostgreSQL + pgvector; store vectors and metadata; run similarity search.", "skills": "PostgreSQL, pgvector, vector search", "search": "PostgreSQL pgvector setup; pgvector cosine similarity; vector similarity search SQL"}, {"day": 10, "title": "Document Processing", "tasks": "Build PDF/text ingestion; clean text; chunk documents; store chunk metadata.", "skills": "Document ingestion, chunking", "search": "Python PDF text extraction; RAG document chunking; chunk overlap strategy"}, {"day": 11, "title": "Embedding Pipeline", "tasks": "Create chunk → embedding → pgvector pipeline; persist document/chunk relationships.", "skills": "RAG ingestion pipeline", "search": "RAG ingestion pipeline embeddings; pgvector embeddings Python; document metadata RAG"}, {"day": 12, "title": "Retrieval", "tasks": "Implement query embedding and top-K retrieval; test semantic search with farming questions.", "skills": "Retrieval, similarity search", "search": "RAG top K retrieval; cosine similarity retrieval; semantic search evaluation"}, {"day": 13, "title": "RAG + Claude", "tasks": "Connect retrieval to Claude; inject retrieved context; instruct model to stay grounded; add source references.", "skills": "RAG, grounding, citations", "search": "Claude RAG implementation; retrieval augmented generation grounding; RAG citations"}, {"day": 14, "title": "RAG Testing", "tasks": "Test answerable/unanswerable/ambiguous questions; inspect retrieval quality and hallucinations.", "skills": "RAG evaluation basics", "search": "RAG evaluation retrieval precision; RAG hallucination testing; grounded answers"}, {"day": 15, "title": "Tool Calling Fundamentals", "tasks": "Understand tool definitions, schemas, tool inputs/results; design first farming tool.", "skills": "Tool use, function calling", "search": "Claude tool use API; tool schema function calling; LLM tool results"}, {"day": 16, "title": "Farm Data Tool", "tasks": "Implement getFarmDetails(customer/farm ID); allow Claude to retrieve authenticated farm data.", "skills": "Tool calling, authorization", "search": "Claude tool use Spring Boot; secure tool calling; backend authorization"}, {"day": 17, "title": "Ticket/Action Tool", "tasks": "Implement a useful action such as createFarmTask or saveFarmJournalEntry with validation.", "skills": "Tool execution, validation", "search": "LLM tool calling write action; tool input validation; human approval AI actions"}, {"day": 18, "title": "Multiple Tools", "tasks": "Add weather, crop info, farm details and knowledge search tools; test tool selection.", "skills": "Multi-tool agents", "search": "Claude multiple tools; tool selection LLM; tool orchestration"}, {"day": 19, "title": "Tool Security", "tasks": "Add authentication/authorization, input validation, permission boundaries and confirmation for sensitive actions.", "skills": "AI security, authorization", "search": "LLM tool security; prompt injection tool abuse; Spring Boot method authorization"}, {"day": 20, "title": "Agent Workflows", "tasks": "Design an agent that can plan, call tools, inspect results and produce a final farm plan.", "skills": "Agents, workflows", "search": "Claude agent workflow; AI agent tool loop; agent state management"}, {"day": 21, "title": "Agent Challenge", "tasks": "Build: user asks for a crop plan; agent retrieves farm profile, crop knowledge and weather, then generates a checklist.", "skills": "Agent orchestration, integration", "search": "Claude agent example tool use; multi step AI agent; farming planning AI workflow"}, {"day": 22, "title": "MCP Fundamentals", "tasks": "Learn MCP client/server, tools, resources and prompts; understand where MCP fits in the architecture.", "skills": "MCP", "search": "Model Context Protocol introduction; MCP tools resources prompts"}, {"day": 23, "title": "MCP Server", "tasks": "Build a small MCP server exposing farm/weather/knowledge tools and connect it to the AI workflow.", "skills": "MCP implementation", "search": "MCP server Python; MCP tools tutorial; Claude MCP integration"}, {"day": 24, "title": "Prompt Injection", "tasks": "Test direct/indirect prompt injection, malicious documents and tool abuse; add mitigations.", "skills": "AI security, prompt injection", "search": "Anthropic prompt injection; indirect prompt injection RAG; AI agent security"}, {"day": 25, "title": "AI Evaluation", "tasks": "Create a small evaluation dataset; measure answer quality, groundedness, retrieval and hallucination.", "skills": "AI evaluation", "search": "LLM evaluation dataset; RAG evaluation groundedness; AI eval metrics"}, {"day": 26, "title": "Observability", "tasks": "Track request ID, model, latency, tokens, tool calls, errors and estimated cost.", "skills": "Observability, cost tracking", "search": "LLM observability; AI token cost tracking; Spring Boot structured logging"}, {"day": 27, "title": "Docker + AWS", "tasks": "Containerize services; deploy a practical MVP path using ECR/ECS and managed data services.", "skills": "Docker, AWS, deployment", "search": "Docker Spring Boot React; AWS ECR ECS deployment; ECS environment variables secrets"}, {"day": 28, "title": "Project Finish & Documentation", "tasks": "Polish UI; architecture diagrams; README; screenshots; setup instructions; demo flow; clean GitHub repo.", "skills": "Software delivery, documentation", "search": "AI project README architecture diagram; GitHub portfolio AI project; system architecture diagram"}, {"day": 29, "title": "CCDV-F: Foundations", "tasks": "Revise Claude fundamentals, models, API concepts, tokens, context and basic application patterns.", "skills": "Certification foundations", "search": "CCDV-F exam guide; Claude developer foundations; Anthropic certification study guide"}, {"day": 30, "title": "CCDV-F: Prompt & Context", "tasks": "Revise prompt engineering, few-shot, XML, context management and prompt optimization; scenario questions.", "skills": "Prompt/context engineering", "search": "CCDV-F prompt engineering; Anthropic prompting best practices; Claude context management"}, {"day": 31, "title": "CCDV-F: Tools & Agents", "tasks": "Revise tool use, tool schemas, agent workflows, tool selection, failures and permissions; map concepts to project.", "skills": "Tools, agents", "search": "CCDV-F tools agents; Claude tool use scenarios; agent workflow best practices"}, {"day": 32, "title": "CCDV-F: MCP", "tasks": "Revise MCP architecture, clients, servers, tools, resources, prompts and security; explain without notes.", "skills": "MCP", "search": "CCDV-F MCP; Model Context Protocol architecture; MCP security"}, {"day": 33, "title": "CCDV-F: Security", "tasks": "Revise prompt injection, data leakage, PII, tool permissions, authentication, authorization and guardrails.", "skills": "AI security", "search": "CCDV-F security; LLM prompt injection defenses; AI agent security best practices"}, {"day": 34, "title": "CCDV-F: Evaluation & Debugging", "tasks": "Revise evaluation, groundedness, hallucination, regression testing, observability and debugging.", "skills": "AI evaluation, debugging", "search": "CCDV-F evaluation debugging; LLM evals; RAG regression testing"}, {"day": 35, "title": "Full Blueprint Review", "tasks": "Go through current official exam blueprint; mark topics Green/Yellow/Red; close Red gaps first.", "skills": "Exam readiness", "search": "CCDV-F exam blueprint; CCDV-F domains; Anthropic certification preparation"}, {"day": 36, "title": "Mock Exam 1", "tasks": "Take a full timed mock without notes; record score, time, guessed questions and weak domains.", "skills": "Exam technique", "search": "CCDV-F practice exam; Claude developer foundations mock test"}, {"day": 37, "title": "Mock 1 Analysis", "tasks": "Analyze every wrong answer: knowledge gap, concept confusion, misread or guess; create targeted revision list.", "skills": "Error analysis", "search": "exam error log technique; scenario based certification questions"}, {"day": 38, "title": "Weak Area Revision", "tasks": "Deep-revise weakest 2–3 domains using official docs and project implementation; retest yourself.", "skills": "Targeted revision", "search": "CCDV-F weak areas; Anthropic docs tools MCP evaluation security"}, {"day": 39, "title": "Mock Exam 2", "tasks": "Take second timed mock; compare domain-level performance with Mock 1.", "skills": "Exam readiness", "search": "CCDV-F mock exam timed; Claude certification practice questions"}, {"day": 40, "title": "Scenario Practice", "tasks": "Practice scenario-based questions: tool choice, context, security, agents, MCP and evaluation; explain why answers are correct.", "skills": "Scenario reasoning", "search": "CCDV-F scenario questions; LLM architecture scenarios; Claude tools agents scenarios"}, {"day": 41, "title": "Final Revision", "tasks": "Create one-page cheat sheet; review project architecture and every certification concept; no new major topics.", "skills": "Final revision", "search": "CCDV-F final revision checklist; Claude developer foundations cheat sheet"}, {"day": 42, "title": "Final Mock & Readiness", "tasks": "Take final timed mock; review only mistakes; verify readiness against official current exam requirements before scheduling.", "skills": "Final readiness", "search": "CCDV-F final mock; Anthropic certification exam requirements"}];
+const SKILLS = [{"name": "LLM Fundamentals", "details": "LLMs, tokens, context, temperature, hallucinations"}, {"name": "Claude API", "details": "Messages API, authentication, requests/responses, errors"}, {"name": "Prompt Engineering", "details": "Instructions, few-shot, XML, context, prompt optimization"}, {"name": "Structured Outputs", "details": "JSON, schemas, validation, parsing"}, {"name": "Streaming", "details": "Streaming API, SSE, frontend streaming"}, {"name": "Context Management", "details": "Conversation state, history, summarization, context limits"}, {"name": "Python", "details": "Python basics for AI services and tooling"}, {"name": "FastAPI", "details": "AI service APIs and async basics"}, {"name": "React + TypeScript", "details": "UI, forms, chat, streaming, state"}, {"name": "Spring Boot", "details": "REST APIs, orchestration, persistence, integrations"}, {"name": "PostgreSQL", "details": "Application data, schemas, queries"}, {"name": "pgvector", "details": "Vector storage and similarity search"}, {"name": "Embeddings", "details": "Semantic representations and similarity"}, {"name": "RAG", "details": "Ingestion, chunking, retrieval, grounding, citations"}, {"name": "Tool Calling", "details": "Tool schemas, execution, results, multiple tools"}, {"name": "AI Agents", "details": "Planning, state, workflows, tool loops"}, {"name": "MCP", "details": "Clients, servers, tools, resources, prompts"}, {"name": "AI Security", "details": "Prompt injection, data leakage, permissions, guardrails"}, {"name": "AI Evaluation", "details": "Datasets, groundedness, retrieval/answer quality"}, {"name": "Observability", "details": "Logs, latency, tokens, costs, failures"}, {"name": "Docker", "details": "Containerization and local multi-service setup"}, {"name": "AWS", "details": "ECR, ECS, secrets, managed services, deployment"}, {"name": "Git/GitHub", "details": "Branching, commits, README, portfolio hygiene"}, {"name": "System Design", "details": "AI architecture, scalability, reliability, tradeoffs"}, {"name": "Certification Readiness", "details": "CCDV-F blueprint, scenario questions, mocks"}];
+
+const state = JSON.parse(localStorage.getItem('farmingAITracker') || '{"days":{},"skills":{},"notes":{}}');
+
+function save() { localStorage.setItem('farmingAITracker', JSON.stringify(state)); updateStats(); }
+function showTab(id, btn) {
+  document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  document.getElementById(id).classList.add('active'); btn.classList.add('active');
+}
+function weekOf(day) { return Math.ceil(day/7); }
+function phaseName(day) { return day <= 28 ? `Build — Week ${weekOf(day)}` : `Certification — Week ${weekOf(day)}`; }
+
+function renderDays() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const root = document.getElementById('daysList'); root.innerHTML='';
+  let currentWeek=0;
+  DAYS.filter(d => !q || JSON.stringify(d).toLowerCase().includes(q)).forEach(d => {
+    const w=weekOf(d.day);
+    if(w!==currentWeek) {
+      currentWeek=w;
+      const phase=document.createElement('div'); phase.className='week';
+      phase.textContent = w<=4 ? `Week ${w} — Build Phase` : `Week ${w} — CCDV-F Revision & Mocks`;
+      root.appendChild(phase);
+    }
+    const el=document.createElement('div'); el.className='day';
+    const done=!!state.days[d.day];
+    el.innerHTML=`
+      <div class="day-head" onclick="toggleDay(this.parentElement)">
+        <input class="check" type="checkbox" ${done?'checked':''} onclick="event.stopPropagation(); toggleDone(${d.day},this.checked)">
+        <div><div class="day-title">Day ${d.day} — ${d.title}</div><span class="skill-pill">${d.skills}</span></div>
+        <div>⌄</div>
+      </div>
+      <div class="day-body">
+        <div class="grid">
+          <div class="box"><h4>Tasks / Learning</h4><div>${d.tasks}</div></div>
+          <div class="box"><h4>Search keywords</h4><pre>${d.search}</pre><button onclick="copyText('${escapeAttr(d.search)}')">Copy keywords</button></div>
+        </div>
+        <div class="box" style="margin-top:15px"><h4>Today's notes / blockers</h4>
+          <textarea placeholder="What did you learn? What did you implement? What is blocked?" oninput="state.notes[${d.day}]=this.value;save()">${state.notes[d.day]||''}</textarea>
+        </div>
+      </div>`;
+    root.appendChild(el);
+  });
+  updateStats();
+}
+function escapeAttr(s) { return s.replace(/'/g,"\\'"); }
+function toggleDay(el) { el.classList.toggle('open'); }
+function toggleDone(day,done) { state.days[day]=done; save(); renderDays(); }
+function expandAll() { document.querySelectorAll('.day').forEach(x=>x.classList.add('open')); }
+function collapseAll() { document.querySelectorAll('.day').forEach(x=>x.classList.remove('open')); }
+function resetProgress() {
+  if(confirm('Reset all day completion, skill progress and notes?')) {
+    localStorage.removeItem('farmingAITracker'); location.reload();
+  }
+}
+function updateStats() {
+  const completed=Object.values(state.days).filter(Boolean).length;
+  document.getElementById('completed').textContent=`${completed} / 42`;
+  document.getElementById('overall').textContent=Math.round(completed/42*100)+'%';
+  const phaseDay=Math.min(42, completed+1);
+  document.getElementById('phase').textContent=phaseName(phaseDay);
+  const doneSkills=SKILLS.filter((s,i)=>(state.skills[i]||0)>=100).length;
+  document.getElementById('skillsDone').textContent=`${doneSkills} / ${SKILLS.length}`;
+  renderSkills();
+}
+function renderSkills() {
+  const root=document.getElementById('skillList'); root.innerHTML='';
+  let total=0;
+  SKILLS.forEach((s,i)=>{
+    const p=state.skills[i]||0; total+=p;
+    const row=document.createElement('div'); row.className='skill-row';
+    row.innerHTML=`
+      <div><div class="skill-name">${s.name}</div><div class="skill-detail">${s.details}</div></div>
+      <div class="skill-controls">
+        <button onclick="changeSkill(${i},-25)">−</button>
+        <div style="flex:1"><div class="progress-wrap"><div class="progress" style="width:${p}%"></div></div></div>
+        <button onclick="changeSkill(${i},25)">+</button>
+      </div>
+      <div class="skill-pct">${p}%</div>`;
+    root.appendChild(row);
+  });
+  const avg=Math.round(total/SKILLS.length);
+  document.getElementById('skillOverallBar').style.width=avg+'%';
+  document.getElementById('skillOverallText').textContent=avg+'%';
+}
+function changeSkill(i,delta) {
+  state.skills[i]=Math.max(0,Math.min(100,(state.skills[i]||0)+delta)); save();
+}
+function copyText(t) {
+  navigator.clipboard?.writeText(t);
+}
+renderDays(); updateStats();
+</script>
+</body>
+</html>
